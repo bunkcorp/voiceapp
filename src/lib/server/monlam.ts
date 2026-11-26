@@ -162,3 +162,148 @@ export async function transcribeAudioWithMonlam(input: {
     file: result.data.file,
   };
 }
+
+const TIBETAN_SCRIPT = /[\u0F00-\u0FFF]/;
+
+/** True when the text is mostly Tibetan script (skip translation). */
+export function textLooksTibetan(text: string): boolean {
+  const tibetan = text.match(TIBETAN_SCRIPT)?.length ?? 0;
+  if (tibetan < 2) {
+    return false;
+  }
+  const letters = text.match(/[A-Za-z\u0F00-\u0FFF]/g)?.length ?? 0;
+  return letters > 0 && tibetan / letters >= 0.35;
+}
+
+async function monlamJson(
+  path: string,
+  body: unknown,
+  label: string
+): Promise<unknown> {
+  const { apiKey, baseUrl } = getMonlamConfig();
+  if (!apiKey) {
+    throw new MonlamConfigError(
+      "Monlam is not configured. Set MONLAM_API_KEY (and optionally MONLAM_API_BASE_URL)."
+    );
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(`${baseUrl}${path}`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(body),
+    });
+  } catch (error) {
+    throw new MonlamApiError(
+      `Failed to reach Monlam ${label}`,
+      502,
+      error instanceof Error ? error.message : undefined
+    );
+  }
+
+  const rawText = await response.text();
+  let parsed: unknown = null;
+  if (rawText) {
+    try {
+      parsed = JSON.parse(rawText) as unknown;
+    } catch {
+      parsed = null;
+    }
+  }
+
+  if (!response.ok) {
+    const detail =
+      parsed &&
+      typeof parsed === "object" &&
+      "detail" in parsed &&
+      typeof (parsed as { detail: unknown }).detail === "string"
+        ? (parsed as { detail: string }).detail
+        : rawText.slice(0, 400) || response.statusText;
+    throw new MonlamApiError(
+      `Monlam ${label} request failed`,
+      response.status >= 400 && response.status < 600 ? response.status : 502,
+      detail
+    );
+  }
+
+  return parsed;
+}
+
+/**
+ * English (or other) text → Tibetan via Monlam machine translation.
+ * POST /api/v1/translation/mt { input, target: "bo" }
+ */
+export async function translateToTibetanWithMonlam(input: string): Promise<string> {
+  const parsed = await monlamJson(
+    "/api/v1/translation/mt",
+    { input, target: "bo" },
+    "translation"
+  );
+  const translation =
+    parsed &&
+    typeof parsed === "object" &&
+    "translation" in parsed &&
+    typeof (parsed as { translation: unknown }).translation === "string"
+      ? (parsed as { translation: string }).translation.trim()
+      : "";
+  if (!translation) {
+    throw new MonlamApiError("Monlam translation returned empty Tibetan text", 502);
+  }
+  return translation;
+}
+
+/**
+ * Tibetan text → speech audio bytes.
+ * POST /api/v1/tts/ { input } — `output` is an audio URL or base64 wav.
+ */
+export async function synthesizeTibetanWithMonlam(
+  tibetanText: string
+): Promise<{ bytes: Buffer; contentType: string }> {
+  const parsed = await monlamJson("/api/v1/tts/", { input: tibetanText }, "TTS");
+  const record =
+    parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>) : {};
+  const output =
+    typeof record.output === "string"
+      ? record.output
+      : typeof record.audio === "string"
+        ? record.audio
+        : "";
+
+  if (!output) {
+    throw new MonlamApiError("Monlam TTS returned no audio", 502);
+  }
+
+  if (output.startsWith("http://") || output.startsWith("https://")) {
+    let audioResponse: Response;
+    try {
+      audioResponse = await fetch(output);
+    } catch (error) {
+      throw new MonlamApiError(
+        "Failed to download Monlam TTS audio",
+        502,
+        error instanceof Error ? error.message : undefined
+      );
+    }
+    if (!audioResponse.ok) {
+      throw new MonlamApiError(
+        "Monlam TTS audio download failed",
+        audioResponse.status
+      );
+    }
+    const contentType = audioResponse.headers.get("content-type") || "audio/webm";
+    return {
+      bytes: Buffer.from(await audioResponse.arrayBuffer()),
+      contentType,
+    };
+  }
+
+  const cleaned = output.replace(/^data:audio\/[a-z0-9.+-]+;base64,/i, "");
+  return {
+    bytes: Buffer.from(cleaned, "base64"),
+    contentType: "audio/wav",
+  };
+}

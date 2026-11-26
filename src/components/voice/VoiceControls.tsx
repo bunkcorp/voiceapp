@@ -11,6 +11,7 @@ interface VoiceControlsProps {
   onSttProviderChange: (provider: SttProvider) => void;
   tibetanRecording?: boolean;
   tibetanUploading?: boolean;
+  tibetanSpeaking?: boolean;
   onStart: () => void;
   onEnd: () => void;
   onToggleMute: () => void;
@@ -139,6 +140,7 @@ export function VoiceControls({
   onSttProviderChange,
   tibetanRecording = false,
   tibetanUploading = false,
+  tibetanSpeaking = false,
   onStart,
   onEnd,
   onToggleMute,
@@ -190,11 +192,16 @@ export function VoiceControls({
               <MicrophoneIcon muted={false} />
             </button>
             <span className="text-sm text-gray-500 dark:text-gray-400">
-              {tibetanUploading
+              {tibetanSpeaking
+                ? "Speaking Tibetan…"
+                : tibetanUploading
                 ? "Transcribing Tibetan…"
                 : tibetanRecording
                   ? "Tap to stop & transcribe"
                   : "Tap to speak Tibetan"}
+            </span>
+            <span className="max-w-xs text-center text-xs text-gray-400 dark:text-gray-500">
+              Replies are spoken in Tibetan
             </span>
             <button
               type="button"

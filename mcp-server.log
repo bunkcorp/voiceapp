@@ -1,0 +1,27 @@
+2026-09-28 07:52:11.846 [main] INFO  Main - Starting Play Store MCP Server...
+2026-09-28 07:52:11.913 [main] DEBUG i.m.kotlin.sdk.server.Server - Initializing MCP server with capabilities: ServerCapabilities(experimental={}, sampling={}, logging={}, prompts=Prompts(listChanged=true), resources=null, tools=Tools(listChanged=true))
+2026-09-28 07:52:11.919 [main] INFO  io.devexpert.mcp.PlayStoreMcpServer - Setting up Play Store MCP Server capabilities:
+2026-09-28 07:52:11.919 [main] INFO  io.devexpert.mcp.PlayStoreMcpServer - - Tools: ListChanged=true
+2026-09-28 07:52:11.919 [main] INFO  io.devexpert.mcp.PlayStoreMcpServer - - Prompts: ListChanged=true
+2026-09-28 07:52:11.920 [main] INFO  io.devexpert.mcp.PlayStoreMcpServer - - Logging: Enabled=true
+2026-09-28 07:52:11.920 [main] DEBUG io.devexpert.mcp.PlayStoreMcpServer - Setting up MCP tools...
+2026-09-28 07:52:11.920 [main] INFO  io.devexpert.mcp.PlayStoreMcpServer - Initializing Play Store Service...
+2026-09-28 07:52:11.920 [main] INFO  io.devexpert.mcp.PlayStoreMcpServer - Play Store Configuration:
+2026-09-28 07:52:11.920 [main] INFO  io.devexpert.mcp.PlayStoreMcpServer - - Service Account Key Path: /Users/kevinwoods/Desktop/buddhist-stone-ios-app/private-server/service-account-gettingstoned.json
+2026-09-28 07:52:11.920 [main] INFO  io.devexpert.mcp.PlayStoreMcpServer - - Application Name: Play Store MCP Server
+2026-09-28 07:52:11.920 [main] INFO  io.devexpert.mcp.PlayStoreMcpServer - - Default Track: internal
+2026-09-28 07:52:11.921 [main] INFO  i.d.playstore.PlayStoreService - Initializing Play Store Service...
+2026-09-28 07:52:11.921 [main] INFO  io.devexpert.tools.PlayStoreTools - Registering Play Store deployment tools...
+2026-09-28 07:52:11.922 [main] INFO  i.m.kotlin.sdk.server.Server - Registering tool: deploy_app
+2026-09-28 07:52:11.922 [main] INFO  i.m.kotlin.sdk.server.Server - Registering tool: promote_release
+2026-09-28 07:52:11.923 [main] INFO  i.m.kotlin.sdk.server.Server - Registering tool: get_releases
+2026-09-28 07:52:11.923 [main] INFO  io.devexpert.tools.PlayStoreTools - Play Store tools registered successfully: deploy_app, promote_release, get_releases
+2026-09-28 07:52:11.923 [main] INFO  io.devexpert.mcp.PlayStoreMcpServer - Initializing Play Store MCP Server v1.0.0
+2026-09-28 07:52:11.923 [main] INFO  Main - Play Store MCP Server initialized successfully
+2026-09-28 07:52:11.923 [main] INFO  i.devexpert.transport.StdioTransport - Starting STDIO transport...
+2026-09-28 07:52:11.929 [main] INFO  i.devexpert.transport.StdioTransport - STDIO transport initialized successfully
+2026-09-28 07:52:11.931 [main] INFO  i.devexpert.transport.StdioTransport - Connecting server to STDIO transport...
+2026-09-28 07:52:11.933 [main] INFO  i.devexpert.transport.StdioTransport - Server connected successfully - ready to process MCP requests
+2026-09-28 07:52:11.935 [DefaultDispatcher-worker-2] ERROR i.m.k.s.server.StdioServerTransport - Error writing to stdout
+kotlinx.coroutines.JobCancellationException: StandaloneCoroutine was cancelled
+2026-09-28 07:52:11.935 [DefaultDispatcher-worker-1] INFO  i.m.kotlin.sdk.server.Server - Server connection closing

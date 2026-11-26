@@ -100,6 +100,8 @@ See [`services/tibetan-stt/README.md`](services/tibetan-stt/README.md) for Docke
 
 Used only when `TIBETAN_STT_URL` / `SELF_HOSTED_STT_URL` is unset. Never commit the key.
 
+When the speech-to-text selector is **Tibetan**, assistant replies are translated to Tibetan (if needed) and spoken with Monlam text-to-speech (`POST /api/tts/tibetan`). That path needs `MONLAM_API_KEY`. OpenAI playback is muted while Tibetan speech is on.
+
 Note: `pip install monlam-stt` is **not** local inference — it is a thin client to a remote HF endpoint.
 
 ## Cloudflare store deploy (users migration)

@@ -31,6 +31,8 @@ import {
 function VoiceScreenInner() {
   const searchParams = useSearchParams();
   const isBuddhaChat = searchParams.get("persona") === "buddachat";
+  const isEmbed = searchParams.get("embed") === "1";
+  const hideHomeworkChrome = isBuddhaChat || isEmbed;
   const {
     messages,
     error,
@@ -43,6 +45,68 @@ function VoiceScreenInner() {
     setSttProvider,
   } = useVoiceStore();
 
+  const tibetanReplyAudioRef = useRef<HTMLAudioElement | null>(null);
+  const [tibetanSpeaking, setTibetanSpeaking] = useState(false);
+
+  const speakTibetanReply = useCallback(async (reply: string) => {
+    if (useVoiceStore.getState().sttProvider !== "tibetan") {
+      return;
+    }
+    const trimmed = reply.trim();
+    if (!trimmed) {
+      return;
+    }
+
+    setTibetanSpeaking(true);
+    try {
+      const response = await fetch("/api/tts/tibetan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: trimmed }),
+      });
+      if (!response.ok) {
+        let message = "Tibetan speech failed";
+        try {
+          const body = (await response.json()) as { error?: string };
+          if (body.error) {
+            message = body.error;
+          }
+        } catch {
+          // audio or empty body
+        }
+        setError({
+          code: "tibetan_tts",
+          message,
+          action: "Check MONLAM_API_KEY, then try again.",
+        });
+        return;
+      }
+
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const audio = tibetanReplyAudioRef.current ?? new Audio();
+      tibetanReplyAudioRef.current = audio;
+      audio.pause();
+      if (audio.src.startsWith("blob:")) {
+        URL.revokeObjectURL(audio.src);
+      }
+      audio.src = url;
+      audio.onended = () => {
+        URL.revokeObjectURL(url);
+        setTibetanSpeaking(false);
+      };
+      await audio.play();
+    } catch (error) {
+      setTibetanSpeaking(false);
+      setError({
+        code: "tibetan_tts",
+        message:
+          error instanceof Error ? error.message : "Tibetan speech failed",
+        action: "Check your connection and MONLAM_API_KEY, then try again.",
+      });
+    }
+  }, [setError]);
+
   const {
     state,
     connect,
@@ -50,16 +114,25 @@ function VoiceScreenInner() {
     mute,
     unmute,
     toggleMute,
+    setRemotePlaybackMuted,
     sendText,
     sendAttachment,
     isMuted,
-  } = useRealtimeVoice();
+  } = useRealtimeVoice({ onAssistantTranscript: speakTibetanReply });
 
   const mutedForTibetanRef = useRef(false);
 
   useEffect(() => {
     setSttProvider(readStoredSttProvider());
   }, [setSttProvider]);
+
+  useEffect(() => {
+    setRemotePlaybackMuted(sttProvider === "tibetan");
+    if (sttProvider !== "tibetan") {
+      tibetanReplyAudioRef.current?.pause();
+      setTibetanSpeaking(false);
+    }
+  }, [setRemotePlaybackMuted, sttProvider]);
 
   const handleTibetanTranscript = useCallback(
     (text: string) => {
@@ -275,7 +348,12 @@ function VoiceScreenInner() {
     : "Problem sheets";
 
   return (
-    <div className="relative flex h-dvh max-h-dvh overflow-hidden bg-gradient-to-b from-gray-50 to-gray-100 dark:from-neutral-950 dark:to-black safe-area-inset">
+    <div
+      className={`relative flex h-dvh max-h-dvh overflow-hidden bg-gradient-to-b from-gray-50 to-gray-100 dark:from-neutral-950 dark:to-black ${isEmbed ? "" : "safe-area-inset"}`}
+      data-persona={isBuddhaChat ? "buddachat" : undefined}
+      data-embed={isEmbed ? "1" : undefined}
+    >
+      {isEmbed ? null : (
       <aside className="hidden h-full min-h-0 w-72 shrink-0 border-r border-gray-200/80 bg-gray-100/80 dark:border-white/10 dark:bg-neutral-950 md:flex md:flex-col">
         <div className="px-4 py-4">
           <BrandPill label="Recent chats" />
@@ -300,8 +378,9 @@ function VoiceScreenInner() {
           />
         </div>
       </aside>
+      )}
 
-      {sidebarOpen ? (
+      {!isEmbed && sidebarOpen ? (
         <div className="fixed inset-0 z-40 md:hidden">
           <button
             type="button"
@@ -346,7 +425,8 @@ function VoiceScreenInner() {
       ) : null}
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <header className="grid shrink-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 border-b border-black/5 px-4 py-3 dark:border-white/10 dark:bg-neutral-950/70">
+        {isEmbed ? null : (
+        <header className="grid shrink-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 overflow-hidden border-b border-black/5 px-4 py-3 dark:border-white/10 dark:bg-neutral-950/70">
           <div className="justify-self-start">
             <button
               type="button"
@@ -357,19 +437,22 @@ function VoiceScreenInner() {
               Chats
             </button>
           </div>
-          <div className="flex min-w-0 max-w-full items-center justify-center gap-2 justify-self-center">
+          <div className="flex min-w-0 max-w-full flex-wrap items-center justify-center gap-2 justify-self-center overflow-hidden">
             <BrandPill
               label={isBuddhaChat ? "BuddhaChat" : activeTitle}
               className="min-w-0 max-w-[min(100%,14rem)] sm:max-w-[min(100%,20rem)]"
             />
+            {hideHomeworkChrome ? null : (
+              <>
             <button
               type="button"
+              data-voice-chrome="formula-sheets"
               onClick={handleFormulaSheets}
               className="inline-flex shrink-0 items-center rounded-full bg-white/90 px-2.5 py-1 text-sm font-semibold text-gray-900 shadow-sm ring-1 ring-black/10 transition-colors hover:bg-white dark:bg-neutral-800 dark:text-neutral-100 dark:ring-white/15 dark:hover:bg-neutral-700"
             >
               Formula sheets
             </button>
-            <div className="relative shrink-0" ref={problemMenuRef}>
+            <div className="relative shrink-0" ref={problemMenuRef} data-voice-chrome="problem-sheets">
               <button
                 type="button"
                 aria-haspopup="listbox"
@@ -410,18 +493,24 @@ function VoiceScreenInner() {
                 </div>
               ) : null}
             </div>
+              </>
+            )}
           </div>
-          <div className="flex items-center gap-1 justify-self-end">
+          <div className="flex min-w-0 items-center gap-1 justify-self-end overflow-hidden">
             <ThemeToggle />
             <a
               href="/change-password"
-              className="rounded-full px-3 py-1.5 text-sm text-gray-500 transition-colors hover:bg-gray-200 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-gray-200"
+              data-voice-chrome="change-password"
+              className="hidden rounded-full px-3 py-1.5 text-sm text-gray-500 transition-colors hover:bg-gray-200 hover:text-gray-800 sm:inline dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-gray-200"
             >
               Change password
             </a>
-            <LogoutButton />
+            <span data-voice-chrome="logout">
+              <LogoutButton />
+            </span>
           </div>
         </header>
+        )}
 
         <main className="flex min-h-0 flex-1 flex-col">
           {isVoiceSessionActive ? (
@@ -487,6 +576,7 @@ function VoiceScreenInner() {
             onSttProviderChange={handleSttProviderChange}
             tibetanRecording={tibetanStatus === "recording"}
             tibetanUploading={tibetanStatus === "uploading"}
+            tibetanSpeaking={tibetanSpeaking}
             onStart={handleStart}
             onEnd={handleEnd}
             onToggleMute={handleToggleMute}

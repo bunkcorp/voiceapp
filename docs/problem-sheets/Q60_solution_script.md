@@ -7,7 +7,7 @@
 
 **Excel-engine walkthrough.** Sheet **Question 60** in official ALTAM Excel sample workbooks.
 
-**Plan:** FAS DB; accrual \(\alpha=1.7\%\); **3-year** final average; **PUC**; service table + salary scale. Member age **55**, **25** years service, salary **100,000**. No ER reduction before **65**. Monthly life annuity-due; \(i=5\%\).
+**Plan:** FAS DB; accrual $\alpha=1.7\%$; **3-year** final average; **PUC**; service table + salary scale. Member age **55**, **25** years service, salary **100,000**. No ER reduction before **65**. Monthly life annuity-due; $i=5\%$.
 
 **Parts:** (a) final salary@65 show **114,350**; (b) AL show **389,600**; (c) NC; (d)–(f) early-retirement narrative/schedules in official file.
 
@@ -33,7 +33,7 @@ Past service × accrual × projected FAS × annuities × exits—unit-credit col
 
 ### Part (c) — Normal contribution
 
-Published identity: \(\mathrm{NC}=\mathrm{AL}/25\).
+Published identity: $\mathrm{NC}=\mathrm{AL}/25$.
 
 **Official target:** ≈ **15,584.29**.
 
@@ -49,9 +49,9 @@ Purpose of ER reductions, fair schedule, replacement rates—official solutions 
 
 | Use | Formula / idea |
 |-----|----------------|
-| Projected salary | \(S_{65}=S_{55}\times(\text{scale})\) |
-| PUC AL | Past service × \(\alpha\) × proj. FAS × annuity × exits |
-| NC (this stub) | \(\mathrm{AL}/25\) |
+| Projected salary | $S_{65}=S_{55}\times(\text{scale})$ |
+| PUC AL | Past service × $\alpha$ × proj. FAS × annuity × exits |
+| NC (this stub) | $\mathrm{AL}/25$ |
 
 **Official targets (verify_q60.py):** salary@65 ≈ **114,354**; AL ≈ **389,607**; NC ≈ **15,584**.
 

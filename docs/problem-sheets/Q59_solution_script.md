@@ -7,17 +7,17 @@
 
 **Excel-engine walkthrough.** Sheet **Question 59** in official ALTAM Excel sample workbooks.
 
-**Contract:** Type **A** UL, issue age **60**, face **50,000**; terminates at **90** with AV paid. COI = **120%** SULT, \(i_q=0.03\), \(i_c=0.05\), declining corridor, SC schedule in workbook.
+**Contract:** Type **A** UL, issue age **60**, face **50,000**; terminates at **90** with AV paid. COI = **120%** SULT, $i_q=0.03$, $i_c=0.05$, declining corridor, SC schedule in workbook.
 
 **Template:** Work in **K2:T32**; do not insert columns A–T.
 
-**Parts:** (a) AV@90 for \(P=1600\) (show 85,000); (b) DB yrs 15/20/25; (c) CV yrs 1/2; (d) SC purpose; (e) Goal Seek \(P\) so AV(90)=0; (f)–(h) narrative / Type B / termination year.
+**Parts:** (a) AV@90 for $P=1600$ (show 85,000); (b) DB yrs 15/20/25; (c) CV yrs 1/2; (d) SC purpose; (e) Goal Seek $P$ so AV(90)=0; (f)–(h) narrative / Type B / termination year.
 
 ---
 
 ## 2–3. Part-by-part walkthrough (Excel / stub)
 
-### Part (a) — AV at age 90, \(P=1600\)
+### Part (a) — AV at age 90, $P=1600$
 
 **How to say it in English.** Year by year charge expenses and COI on NAR, credit five percent, apply corridor.
 
@@ -59,10 +59,10 @@ Type B variant / termination: official termination year = **27**.
 
 | Use | Formula |
 |-----|---------|
-| Type A AV | \((\mathrm{AV}+P-e-\mathrm{CoI})(1+i_c)\); corridor on DB |
-| CV | \(\max(0,\mathrm{AV}-\mathrm{SC})\) |
+| Type A AV | $(\mathrm{AV}+P-e-\mathrm{CoI})(1+i_c)$; corridor on DB |
+| CV | $\max(0,\mathrm{AV}-\mathrm{SC})$ |
 | Premium solve | Goal Seek AV₉₀(P)=0 |
 
-**Official targets (verify_q59.py):** AV₉₀ ≈ **84,726.91**; DB 15/20/25 = **50k/50k/60,410**; CV 1/2 = **0/669.14**; \(P^*\) ≈ **957.94**; Type B term year **27**.
+**Official targets (verify_q59.py):** AV₉₀ ≈ **84,726.91**; DB 15/20/25 = **50k/50k/60,410**; CV 1/2 = **0/669.14**; $P^*$ ≈ **957.94**; Type B term year **27**.
 
 See `ALTAM_Q59_PQ_Dev/EXCEL_SAMPLE_STUB.md`.

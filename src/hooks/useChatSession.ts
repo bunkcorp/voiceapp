@@ -72,10 +72,12 @@ export function useChatSession() {
 
   const selectChat = useCallback(
     (id: string, replace = false) => {
+      const params = new URLSearchParams(searchParams.toString());
+      params.set("c", id);
       const method = replace ? router.replace : router.push;
-      method(`/voice?c=${encodeURIComponent(id)}`);
+      method(`/voice?${params.toString()}`);
     },
-    [router]
+    [router, searchParams]
   );
 
   const loadConversation = useCallback(async (id: string) => {
@@ -98,16 +100,17 @@ export function useChatSession() {
     }
   }, [setActiveId, setLoadingChat, setMessages, upsertConversation]);
 
-  const createChat = useCallback(async () => {
+  const createChat = useCallback(async (title?: string) => {
     if (creatingRef.current) {
       return useChatStore.getState().activeId ?? "";
     }
     creatingRef.current = true;
     try {
+    const trimmedTitle = title?.trim();
     const response = await fetch("/api/chats", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({}),
+      body: JSON.stringify(trimmedTitle ? { title: trimmedTitle } : {}),
     });
     if (!response.ok) {
       throw new Error("Failed to create chat");
@@ -117,7 +120,8 @@ export function useChatSession() {
     setActiveId(conversation.id);
     setMessages([]);
     lastSaved.current = "[]";
-    titleSetFor.current = "";
+    titleSetFor.current =
+      trimmedTitle && trimmedTitle !== "New chat" ? conversation.id : "";
     selectChat(conversation.id);
     setSidebarOpen(false);
     return conversation.id as string;
@@ -253,6 +257,16 @@ export function useChatSession() {
       return;
     }
 
+    if (searchParams.get("persona") === "buddachat") {
+      const named = conversations.find((chat) => chat.title === "BuddhaChat");
+      if (named) {
+        selectChat(named.id, true);
+        return;
+      }
+      void createChat("BuddhaChat");
+      return;
+    }
+
     if (conversations[0]) {
       selectChat(conversations[0].id, true);
       return;
@@ -266,6 +280,7 @@ export function useChatSession() {
     loadConversation,
     loadingList,
     requestedId,
+    searchParams,
     selectChat,
   ]);
 

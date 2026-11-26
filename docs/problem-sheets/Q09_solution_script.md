@@ -50,7 +50,7 @@
 | 2 | Severely impaired (≤3 ADLs) |
 | 3 | Dead |
 
-Transitions: \(0\leftrightarrow 1\leftrightarrow 2\), and each living state → Dead. (Other reasonable sketches also earn credit.)
+Transitions: $0\leftrightarrow 1\leftrightarrow 2$, and each living state → Dead. (Other reasonable sketches also earn credit.)
 
 **Answer to report:** a labeled 4-state diagram as above (or equivalent).
 
@@ -58,38 +58,38 @@ Transitions: \(0\leftrightarrow 1\leftrightarrow 2\), and each living state → 
 
 ### Part (c)(i) — Death benefit, return-of-premium approach (1 pt)
 
-**Intuition.** ROP death benefit = face + \(\max(\text{premiums paid}-\text{LTC benefits},0)\).
+**Intuition.** ROP death benefit = face + $\max(\text{premiums paid}-\text{LTC benefits},0)$.
 
 **How to say it in English.** Add back any unused premium (premiums minus LTC reimbursements) onto the 100,000 life cover.
 
 **Active months / premiums:**
 
-\[
+$$
 36+9+55=100\text{ months active}
 \qquad\Rightarrow\qquad
 100\times 150=\mathbf{15{,}000}\text{ premiums}
-\]
+$$
 
 **LTC reimbursements (6-month off → second claim has waiting period):**
 
-\[
+$$
 \text{Claim 1: }(6-3)\times 1{,}000=\mathbf{3{,}000}
-\]
+$$
 
-\[
+$$
 \text{Claim 2: }(8-3)\times 2{,}000=\mathbf{10{,}000}
 \quad\text{(capped; care was 2,500)}
-\]
+$$
 
-\[
+$$
 \text{Total LTC}=13{,}000
 \qquad
 \text{ROP add-on}=15{,}000-13{,}000=2{,}000
-\]
+$$
 
-\[
+$$
 \mathrm{DB}_{\mathrm{ROP}}=100{,}000+2{,}000=\mathbf{102{,}000}
-\]
+$$
 
 **Answer to report:** **102,000**.
 
@@ -99,9 +99,9 @@ Transitions: \(0\leftrightarrow 1\leftrightarrow 2\), and each living state → 
 
 **Intuition.** Accelerated: LTC draws down the life sum insured.
 
-\[
+$$
 \mathrm{DB}_{\mathrm{accel}}=100{,}000-13{,}000=\mathbf{87{,}000}
-\]
+$$
 
 **Answer to report:** **87,000**.
 
@@ -109,9 +109,9 @@ Transitions: \(0\leftrightarrow 1\leftrightarrow 2\), and each living state → 
 
 ### Part (d)(i) — Δ total benefits, ROP, 12-month off (1 pt)
 
-**Intuition.** Gap between claims is **9 months**. With a **12**-month off period, the second claim is a continuation → **no** new 3-month wait. Extra LTC = \(3\times 2{,}000=6{,}000\), but ROP add-on disappears.
+**Intuition.** Gap between claims is **9 months**. With a **12**-month off period, the second claim is a continuation → **no** new 3-month wait. Extra LTC = $3\times 2{,}000=6{,}000$, but ROP add-on disappears.
 
-**New LTC:** \(3{,}000+16{,}000=19{,}000\) (exceeds 15,000 premiums) ⇒ \(\mathrm{DB}_{\mathrm{ROP}}=100{,}000\) (no add-on).
+**New LTC:** $3{,}000+16{,}000=19{,}000$ (exceeds 15,000 premiums) ⇒ $\mathrm{DB}_{\mathrm{ROP}}=100{,}000$ (no add-on).
 
 | | Base (6-mo off) | Alt (12-mo off) | Δ |
 |--|----------------:|----------------:|--:|

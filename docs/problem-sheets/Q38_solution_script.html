@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ALTAM Sample Question 38 — Solution Script</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"
+    onload="renderMathInElement(document.body, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '$', right: '$', display: false}
+      ],
+      throwOnError: false
+    });"></script>
+  <style>
+    :root {
+      --bg: #f7f5f0;
+      --paper: #fffefb;
+      --ink: #1c1917;
+      --muted: #57534e;
+      --rule: #e7e5e4;
+      --accent: #0f766e;
+      --table-head: #f5f5f4;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+      font-size: 1.05rem;
+      line-height: 1.65;
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse at top, #faf8f4 0%, var(--bg) 55%),
+        var(--bg);
+      min-height: 100vh;
+    }
+    main {
+      max-width: 44rem;
+      margin: 2.5rem auto 4rem;
+      padding: 2.25rem 2.5rem 2.75rem;
+      background: var(--paper);
+      border: 1px solid var(--rule);
+      box-shadow: 0 12px 40px rgba(28, 25, 23, 0.06);
+    }
+    h1 {
+      font-size: 1.65rem;
+      font-weight: 700;
+      line-height: 1.25;
+      margin: 0 0 0.35rem;
+      letter-spacing: -0.01em;
+    }
+    h1 + p {
+      color: var(--muted);
+      font-style: italic;
+      margin: 0 0 1.5rem;
+    }
+    h2 {
+      font-size: 1.2rem;
+      margin: 2rem 0 0.75rem;
+      color: var(--accent);
+      border-bottom: 1px solid var(--rule);
+      padding-bottom: 0.35rem;
+    }
+    h3 {
+      font-size: 1.05rem;
+      margin: 1.5rem 0 0.5rem;
+    }
+    p { margin: 0.65rem 0; }
+    hr {
+      border: none;
+      border-top: 1px solid var(--rule);
+      margin: 1.5rem 0;
+    }
+    strong { font-weight: 700; }
+    .katex-display {
+      margin: 1.1rem 0;
+      overflow-x: auto;
+      overflow-y: hidden;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1rem 0 1.25rem;
+      font-size: 0.98rem;
+    }
+    th, td {
+      border: 1px solid var(--rule);
+      padding: 0.55rem 0.75rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: var(--table-head);
+      font-weight: 600;
+    }
+    @media (max-width: 640px) {
+      main {
+        margin: 0;
+        padding: 1.5rem 1.15rem 2rem;
+        border: none;
+        box-shadow: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>ALTAM Sample Question 38 — Solution Script</h1>
+    <p>(Fall 2014 WA Q2 · 9 points)</p>
+
+    <hr />
+
+    <h2>1. Problem restatement</h2>
+
+    <p><strong>DB:</strong> monthly life annuity-due. Annual at 65: 2% of FAS ≤100k × YOS + 3% of FAS over 100k × YOS. Hire 2009 age 40; retire 2034 age 65 (<strong>25</strong> YOS). Salary 2014 = <strong>80,000</strong>; +4%/year. $i=5\%$; $A_{65}^{(12)}=0.470$.</p>
+
+    <p><strong>DC top-up:</strong> constant % of salary from 1/1/2014; earns 7%; converts to monthly life annuity. Target total RR <strong>80%</strong>.</p>
+
+    <hr />
+
+    <h2>2–3. Part-by-part walkthrough</h2>
+
+    <h3>Part (a) — Monthly benefit (2 pts)</h3>
+
+    <p>$S_{62}=155{,}832$; $S_{63}=162{,}065$; $S_{64}=168{,}548$; FAS = <strong>162,148</strong>.</p>
+
+    $$
+    \text{Monthly}=\frac{25[(0.02)(100{,}000)+(0.03)(62{,}148)]}{12}=\mathbf{8{,}051}
+    $$
+
+    <p>→ show <strong>8,050</strong>.</p>
+
+    <hr />
+
+    <h3>Part (b) — Replacement ratio (1 pt)</h3>
+
+    <p><strong>How to say it in English.</strong> Replacement ratio uses the final year’s salary in the denominator, not FAS.</p>
+
+    $$
+    \mathrm{RR}=\dfrac{12\times 8051}{168{,}548}=\mathbf{57.3\%}
+    $$
+
+    <hr />
+
+    <h3>Part (c) — EPV at 65 (2 pts)</h3>
+
+    $$
+    \ddot{a}_{65}^{(12)}=\dfrac{1-0.470}{0.04869}=10.885;\quad\mathrm{EPV}=(8051)(12)(10.885)=\mathbf{1{,}051{,}620}
+    $$
+
+    <hr />
+
+    <h3>Part (d) — DC contribution rate (4 pts)</h3>
+
+    <p>Need RR $0.227$ more → cost <strong>416,464</strong> at 65. Accumulated contributions $=c\cdot 4{,}789{,}500$. Equate ⇒ $\mathbf{c=8.70\%}$.</p>
+
+    <hr />
+
+    <h2>4. Formula cheat sheet</h2>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Use</th>
+          <th>Formula</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Monthly DB</td>
+          <td>$n[(0.02)\min(\mathrm{FAS},100k)+(0.03)\max(\mathrm{FAS}-100k,0)]/12$</td>
+        </tr>
+        <tr>
+          <td>RR</td>
+          <td>$12B/S_{\mathrm{final}}$</td>
+        </tr>
+        <tr>
+          <td>$\ddot{a}^{(12)}$</td>
+          <td>$(1-A^{(12)})/d^{(12)}$</td>
+        </tr>
+        <tr>
+          <td>DC accum</td>
+          <td>$c\sum S_t(1.07)^{n-t}$</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p><strong>Official targets:</strong> monthly <strong>8,051</strong> (8,050); RR <strong>57.3%</strong>; EPV <strong>1,051,620</strong>; $c=\mathbf{8.70\%}$.</p>
+  </main>
+</body>
+</html>

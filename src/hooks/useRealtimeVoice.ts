@@ -34,6 +34,11 @@ export interface ConnectOptions {
   prompt?: string;
 }
 
+interface UseRealtimeVoiceOptions {
+  /** Fired when the assistant transcript is complete. Used to speak Tibetan via Monlam. */
+  onAssistantTranscript?: (text: string) => void;
+}
+
 interface UseRealtimeVoiceReturn {
   state: VoiceSessionState;
   connect: (options?: ConnectOptions) => Promise<void>;
@@ -41,12 +46,16 @@ interface UseRealtimeVoiceReturn {
   mute: () => void;
   unmute: () => void;
   toggleMute: () => void;
+  /** Mute OpenAI playback so a Tibetan TTS voice can speak the reply instead. */
+  setRemotePlaybackMuted: (muted: boolean) => void;
   sendText: (text: string) => boolean;
   sendAttachment: (message: Message) => Promise<void>;
   isMuted: boolean;
 }
 
-export function useRealtimeVoice(): UseRealtimeVoiceReturn {
+export function useRealtimeVoice(
+  options?: UseRealtimeVoiceOptions
+): UseRealtimeVoiceReturn {
   const {
     state,
     isMuted,
@@ -63,6 +72,9 @@ export function useRealtimeVoice(): UseRealtimeVoiceReturn {
   const peerConnectionRef = useRef<RTCPeerConnection | null>(null);
   const dataChannelRef = useRef<RTCDataChannel | null>(null);
   const audioElementRef = useRef<HTMLAudioElement | null>(null);
+  const remoteMutedRef = useRef(false);
+  const onAssistantTranscriptRef = useRef(options?.onAssistantTranscript);
+  onAssistantTranscriptRef.current = options?.onAssistantTranscript;
   const micStreamRef = useRef<MediaStream | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
@@ -393,6 +405,10 @@ export function useRealtimeVoice(): UseRealtimeVoiceReturn {
               status: "complete",
             });
           }
+          const spoken = doneEvent.transcript?.trim();
+          if (spoken) {
+            onAssistantTranscriptRef.current?.(spoken);
+          }
           break;
         }
 
@@ -516,11 +532,15 @@ export function useRealtimeVoice(): UseRealtimeVoiceReturn {
 
       audioElementRef.current = document.createElement("audio");
       audioElementRef.current.autoplay = true;
+      audioElementRef.current.muted = remoteMutedRef.current;
+      audioElementRef.current.volume = remoteMutedRef.current ? 0 : 1;
 
       pc.ontrack = (event) => {
         logVoiceEvent("received remote track");
         if (audioElementRef.current) {
           audioElementRef.current.srcObject = event.streams[0];
+          audioElementRef.current.muted = remoteMutedRef.current;
+          audioElementRef.current.volume = remoteMutedRef.current ? 0 : 1;
         }
       };
 
@@ -834,6 +854,14 @@ export function useRealtimeVoice(): UseRealtimeVoiceReturn {
     };
   }, [stopAudioAnalysis]);
 
+  const setRemotePlaybackMuted = useCallback((muted: boolean) => {
+    remoteMutedRef.current = muted;
+    if (audioElementRef.current) {
+      audioElementRef.current.muted = muted;
+      audioElementRef.current.volume = muted ? 0 : 1;
+    }
+  }, []);
+
   return {
     state,
     connect,
@@ -841,6 +869,7 @@ export function useRealtimeVoice(): UseRealtimeVoiceReturn {
     mute,
     unmute,
     toggleMute,
+    setRemotePlaybackMuted,
     sendText,
     sendAttachment,
     isMuted,
