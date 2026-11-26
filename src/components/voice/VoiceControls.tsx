@@ -17,7 +17,7 @@ interface VoiceControlsProps {
   onToggleMute: () => void;
   onToggleTranscript: () => void;
   onToggleTibetanRecord?: () => void;
-  onSettings: () => void;
+  onSettings?: () => void;
 }
 
 function MicrophoneIcon({ muted }: { muted: boolean }) {
@@ -89,20 +89,6 @@ function TranscriptIcon() {
   );
 }
 
-function SettingsIcon() {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      className="w-5 h-5"
-      aria-hidden="true"
-    >
-      <path d="M19.14 12.94c.04-.31.06-.63.06-.94 0-.31-.02-.63-.06-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z" />
-    </svg>
-  );
-}
-
 function SttProviderSelect({
   sttProvider,
   onSttProviderChange,
@@ -146,7 +132,6 @@ export function VoiceControls({
   onToggleMute,
   onToggleTranscript,
   onToggleTibetanRecord,
-  onSettings,
 }: VoiceControlsProps) {
   const isIdle = state === "idle" || state === "ended";
   const isActive = [
@@ -161,7 +146,7 @@ export function VoiceControls({
 
   if (isIdle) {
     return (
-      <div className="flex flex-col items-center gap-4">
+      <div className="flex flex-col items-center gap-3">
         <SttProviderSelect
           sttProvider={sttProvider}
           onSttProviderChange={onSttProviderChange}
@@ -173,7 +158,7 @@ export function VoiceControls({
               type="button"
               onClick={onToggleTibetanRecord}
               disabled={tibetanUploading || !onToggleTibetanRecord}
-              className={`flex items-center justify-center w-20 h-20 rounded-full text-white shadow-lg transition-colors touch-manipulation disabled:opacity-50 ${
+              className={`flex h-16 w-16 items-center justify-center rounded-full text-white shadow-lg transition-colors touch-manipulation disabled:opacity-50 sm:h-20 sm:w-20 ${
                 tibetanRecording
                   ? "bg-amber-500 hover:bg-amber-600 active:bg-amber-700"
                   : tibetanUploading
@@ -206,7 +191,7 @@ export function VoiceControls({
             <button
               type="button"
               onClick={onStart}
-              className="text-sm text-gray-500 underline-offset-2 hover:underline dark:text-gray-400"
+              className="min-h-11 px-3 text-sm text-gray-500 underline-offset-2 hover:underline dark:text-gray-400"
             >
               Or start OpenAI voice session
             </button>
@@ -216,7 +201,7 @@ export function VoiceControls({
             <button
               type="button"
               onClick={onStart}
-              className="flex items-center justify-center w-20 h-20 rounded-full bg-green-500 hover:bg-green-600 active:bg-green-700 text-white shadow-lg transition-colors touch-manipulation"
+              className="flex h-16 w-16 items-center justify-center rounded-full bg-green-500 text-white shadow-lg transition-colors touch-manipulation hover:bg-green-600 active:bg-green-700 sm:h-20 sm:w-20"
               aria-label="Start voice conversation"
             >
               <PhoneIcon />
@@ -231,53 +216,53 @@ export function VoiceControls({
   }
 
   return (
-    <div className="flex flex-col items-center gap-6">
-      <SttProviderSelect
-        sttProvider={sttProvider}
-        onSttProviderChange={onSttProviderChange}
-        disabled={isActive && !isTibetan}
-      />
-
+    <div className="flex flex-col items-center gap-3">
       {isTibetan ? (
-        <div className="flex flex-col items-center gap-2">
-          <button
-            type="button"
-            onClick={onToggleTibetanRecord}
-            disabled={tibetanUploading || !onToggleTibetanRecord}
-            className={`flex items-center justify-center w-16 h-16 rounded-full text-white shadow-md transition-colors touch-manipulation disabled:opacity-50 ${
-              tibetanRecording
-                ? "bg-amber-500 hover:bg-amber-600"
-                : "bg-emerald-600 hover:bg-emerald-700"
-            }`}
-            aria-label={
-              tibetanRecording
-                ? "Stop Tibetan recording"
-                : "Record Tibetan speech"
-            }
-            aria-pressed={tibetanRecording}
-          >
-            <MicrophoneIcon muted={false} />
-          </button>
-          <span className="text-xs text-gray-500 dark:text-gray-400">
-            {tibetanUploading
-              ? "Transcribing Tibetan…"
-              : tibetanRecording
-                ? "Recording Tibetan — tap to stop"
-                : "Record Tibetan (self-hosted STT)"}
-          </span>
-        </div>
+        <>
+          <SttProviderSelect
+            sttProvider={sttProvider}
+            onSttProviderChange={onSttProviderChange}
+          />
+          <div className="flex flex-col items-center gap-2">
+            <button
+              type="button"
+              onClick={onToggleTibetanRecord}
+              disabled={tibetanUploading || !onToggleTibetanRecord}
+              className={`flex h-14 w-14 items-center justify-center rounded-full text-white shadow-md transition-colors touch-manipulation disabled:opacity-50 ${
+                tibetanRecording
+                  ? "bg-amber-500 hover:bg-amber-600"
+                  : "bg-emerald-600 hover:bg-emerald-700"
+              }`}
+              aria-label={
+                tibetanRecording
+                  ? "Stop Tibetan recording"
+                  : "Record Tibetan speech"
+              }
+              aria-pressed={tibetanRecording}
+            >
+              <MicrophoneIcon muted={false} />
+            </button>
+            <span className="text-xs text-gray-500 dark:text-gray-400">
+              {tibetanUploading
+                ? "Transcribing Tibetan…"
+                : tibetanRecording
+                  ? "Recording Tibetan — tap to stop"
+                  : "Record Tibetan (self-hosted STT)"}
+            </span>
+          </div>
+        </>
       ) : null}
 
-      <div className="flex items-center justify-center gap-6">
+      <div className="flex items-center justify-center gap-4 sm:gap-6">
         <button
           type="button"
           onClick={onToggleMute}
           disabled={!isActive}
-          className={`flex items-center justify-center w-14 h-14 rounded-full transition-colors touch-manipulation ${
+          className={`flex h-12 w-12 items-center justify-center rounded-full transition-colors touch-manipulation sm:h-14 sm:w-14 ${
             isMuted
               ? "bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400"
               : "bg-gray-100 text-gray-700 dark:bg-neutral-800 dark:text-gray-300"
-          } ${!isActive ? "opacity-50 cursor-not-allowed" : "hover:bg-gray-200 dark:hover:bg-neutral-700"}`}
+          } ${!isActive ? "cursor-not-allowed opacity-50" : "hover:bg-gray-200 dark:hover:bg-neutral-700"}`}
           aria-label={isMuted ? "Unmute microphone" : "Mute microphone"}
           aria-pressed={isMuted}
         >
@@ -288,9 +273,9 @@ export function VoiceControls({
           type="button"
           onClick={onEnd}
           disabled={!isActive}
-          className={`flex items-center justify-center w-20 h-20 rounded-full bg-red-500 text-white shadow-lg transition-colors touch-manipulation ${
+          className={`flex h-16 w-16 items-center justify-center rounded-full bg-red-500 text-white shadow-lg transition-colors touch-manipulation sm:h-20 sm:w-20 ${
             !isActive
-              ? "opacity-50 cursor-not-allowed"
+              ? "cursor-not-allowed opacity-50"
               : "hover:bg-red-600 active:bg-red-700"
           }`}
           aria-label="End voice conversation"
@@ -301,22 +286,13 @@ export function VoiceControls({
         <button
           type="button"
           onClick={onToggleTranscript}
-          className="flex items-center justify-center w-14 h-14 rounded-full bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-neutral-800 dark:text-gray-300 dark:hover:bg-neutral-700 transition-colors touch-manipulation"
-          aria-label="Show transcript"
-          title="Show transcript"
+          className="flex h-12 w-12 items-center justify-center rounded-full bg-gray-100 text-gray-700 transition-colors touch-manipulation hover:bg-gray-200 dark:bg-neutral-800 dark:text-gray-300 dark:hover:bg-neutral-700 sm:h-14 sm:w-14"
+          aria-label="Expand transcript"
+          title="Expand transcript"
         >
           <TranscriptIcon />
         </button>
       </div>
-
-      <button
-        type="button"
-        onClick={onSettings}
-        className="flex items-center justify-center w-10 h-10 rounded-full text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300 transition-colors touch-manipulation"
-        aria-label="Settings"
-      >
-        <SettingsIcon />
-      </button>
     </div>
   );
 }

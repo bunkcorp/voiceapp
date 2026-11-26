@@ -70,7 +70,7 @@ export function Composer({
           type="button"
           onClick={() => fileRef.current?.click()}
           disabled={uploading}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-800 disabled:opacity-50 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-200"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-gray-500 transition-colors touch-manipulation hover:bg-gray-100 hover:text-gray-800 disabled:opacity-50 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-200"
           aria-label="Attach file"
         >
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5">
@@ -88,7 +88,7 @@ export function Composer({
         <button
           type="submit"
           disabled={disabled || !text.trim()}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-green-500 text-white transition-colors hover:bg-green-600 disabled:cursor-not-allowed disabled:opacity-40"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-green-500 text-white transition-colors touch-manipulation hover:bg-green-600 disabled:cursor-not-allowed disabled:opacity-40"
           aria-label="Send message"
         >
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5">

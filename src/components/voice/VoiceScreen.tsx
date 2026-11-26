@@ -90,6 +90,8 @@ function VoiceScreenInner() {
       if (audio.src.startsWith("blob:")) {
         URL.revokeObjectURL(audio.src);
       }
+      audio.setAttribute("playsinline", "true");
+      (audio as HTMLAudioElement & { playsInline?: boolean }).playsInline = true;
       audio.src = url;
       audio.onended = () => {
         URL.revokeObjectURL(url);
@@ -231,10 +233,6 @@ function VoiceScreenInner() {
     setTranscriptVisible(!isTranscriptVisible);
   }, [isTranscriptVisible, setTranscriptVisible]);
 
-  const handleSettings = useCallback(() => {
-    console.log("Settings clicked");
-  }, []);
-
   const handleRetry = useCallback(() => {
     setError(null);
     connect();
@@ -251,13 +249,6 @@ function VoiceScreenInner() {
       clearTibetanError();
     },
     [clearTibetanError, setSttProvider]
-  );
-
-  const handleSendText = useCallback(
-    (text: string) => {
-      sendText(text);
-    },
-    [sendText]
   );
 
   const handleUpload = useCallback(
@@ -302,6 +293,13 @@ function VoiceScreenInner() {
       void connect({ prompt });
     },
     [canPromptLive, connect, sendText]
+  );
+
+  const handleSendText = useCallback(
+    (text: string) => {
+      sendOrConnectPrompt(text);
+    },
+    [sendOrConnectPrompt]
   );
 
   const handleFormulaSheets = useCallback(() => {
@@ -437,10 +435,10 @@ function VoiceScreenInner() {
               Chats
             </button>
           </div>
-          <div className="flex min-w-0 max-w-full flex-wrap items-center justify-center gap-2 justify-self-center overflow-hidden">
+          <div className="flex min-w-0 max-w-full flex-wrap items-center justify-center gap-1.5 justify-self-center overflow-visible sm:gap-2">
             <BrandPill
               label={isBuddhaChat ? "BuddhaChat" : activeTitle}
-              className="min-w-0 max-w-[min(100%,14rem)] sm:max-w-[min(100%,20rem)]"
+              className="min-w-0 max-w-[min(100%,10rem)] sm:max-w-[min(100%,20rem)]"
             />
             {hideHomeworkChrome ? null : (
               <>
@@ -448,7 +446,7 @@ function VoiceScreenInner() {
               type="button"
               data-voice-chrome="formula-sheets"
               onClick={handleFormulaSheets}
-              className="inline-flex shrink-0 items-center rounded-full bg-white/90 px-2.5 py-1 text-sm font-semibold text-gray-900 shadow-sm ring-1 ring-black/10 transition-colors hover:bg-white dark:bg-neutral-800 dark:text-neutral-100 dark:ring-white/15 dark:hover:bg-neutral-700"
+              className="inline-flex min-h-9 shrink-0 items-center rounded-full bg-white/90 px-2.5 py-1 text-xs font-semibold text-gray-900 shadow-sm ring-1 ring-black/10 transition-colors touch-manipulation hover:bg-white sm:text-sm dark:bg-neutral-800 dark:text-neutral-100 dark:ring-white/15 dark:hover:bg-neutral-700"
             >
               Formula sheets
             </button>
@@ -458,7 +456,7 @@ function VoiceScreenInner() {
                 aria-haspopup="listbox"
                 aria-expanded={problemMenuOpen}
                 onClick={() => setProblemMenuOpen((open) => !open)}
-                className="inline-flex max-w-[11rem] items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-sm font-semibold text-gray-900 shadow-sm ring-1 ring-black/10 transition-colors hover:bg-white dark:bg-neutral-800 dark:text-neutral-100 dark:ring-white/15 dark:hover:bg-neutral-700 sm:max-w-none"
+                className="inline-flex min-h-9 max-w-[9.5rem] items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-xs font-semibold text-gray-900 shadow-sm ring-1 ring-black/10 transition-colors touch-manipulation hover:bg-white sm:max-w-none sm:text-sm dark:bg-neutral-800 dark:text-neutral-100 dark:ring-white/15 dark:hover:bg-neutral-700"
               >
                 <span className="truncate">{problemChipLabel}</span>
                 <span aria-hidden className="text-xs text-gray-500 dark:text-gray-400">
@@ -513,57 +511,37 @@ function VoiceScreenInner() {
         )}
 
         <main className="flex min-h-0 flex-1 flex-col">
-          {isVoiceSessionActive ? (
-            <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 px-4 pb-2 pt-1">
-              <VoiceOrb
-                state={state}
-                microphoneLevel={audioLevels.microphone}
-                speakerLevel={audioLevels.speaker}
-              />
-              <ConnectionStatus state={state} elapsedTime={elapsedTime} />
-              <button
-                type="button"
-                onClick={handleToggleTranscript}
-                className="rounded-full px-3 py-1.5 text-sm text-gray-500 hover:bg-gray-200 dark:text-gray-400 dark:hover:bg-white/10"
-              >
-                Show transcript
-              </button>
-            </div>
-          ) : (
-            <>
-              <div className="flex shrink-0 flex-col items-center gap-3 px-4 pb-2 pt-1">
-                <div
-                  className={
-                    messages.length > 0 ? "origin-center scale-75" : undefined
-                  }
-                >
-                  <VoiceOrb
-                    state={state}
-                    microphoneLevel={audioLevels.microphone}
-                    speakerLevel={audioLevels.speaker}
-                  />
-                </div>
-                <ConnectionStatus state={state} elapsedTime={elapsedTime} />
-              </div>
+          <div
+            className={`flex shrink-0 flex-col items-center gap-2 px-4 pb-1 pt-1 ${
+              isVoiceSessionActive || messages.length > 0
+                ? "origin-center scale-[0.72] sm:scale-75"
+                : ""
+            }`}
+          >
+            <VoiceOrb
+              state={state}
+              microphoneLevel={audioLevels.microphone}
+              speakerLevel={audioLevels.speaker}
+            />
+            <ConnectionStatus state={state} elapsedTime={elapsedTime} />
+          </div>
 
-              <div className="relative min-h-0 flex-1 overflow-hidden">
-                {loadingChat ? (
-                  <p className="py-10 text-center text-sm text-gray-500 dark:text-gray-400">
-                    Loading transcript…
-                  </p>
-                ) : (
-                  <ChatThread
-                    key={activeId ?? "none"}
-                    conversationId={activeId}
-                    messages={messages}
-                  />
-                )}
-              </div>
-            </>
-          )}
+          <div className="relative min-h-0 flex-1 overflow-hidden">
+            {loadingChat ? (
+              <p className="py-10 text-center text-sm text-gray-500 dark:text-gray-400">
+                Loading transcript…
+              </p>
+            ) : (
+              <ChatThread
+                key={activeId ?? "none"}
+                conversationId={activeId}
+                messages={messages}
+              />
+            )}
+          </div>
         </main>
 
-        <footer className="shrink-0 space-y-4 px-4 pt-3 pb-6 safe-area-bottom">
+        <footer className="shrink-0 space-y-2 px-4 pt-2 pb-3 safe-area-bottom sm:space-y-3 sm:pb-6">
           <Composer
             uploading={uploading}
             onSendText={handleSendText}
@@ -584,7 +562,6 @@ function VoiceScreenInner() {
             onToggleTibetanRecord={() => {
               void toggleTibetanRecord();
             }}
-            onSettings={handleSettings}
           />
         </footer>
       </div>

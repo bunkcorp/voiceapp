@@ -149,7 +149,7 @@ export function VoiceOrb({ state, microphoneLevel, speakerLevel }: VoiceOrbProps
         ref={canvasRef}
         width={200}
         height={200}
-        className="w-[200px] h-[200px] sm:w-[250px] sm:h-[250px]"
+        className="h-[140px] w-[140px] sm:h-[220px] sm:w-[220px]"
         aria-hidden="true"
       />
     </div>

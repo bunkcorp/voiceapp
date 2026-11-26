@@ -78,6 +78,7 @@ export function useRealtimeVoice(
   const micStreamRef = useRef<MediaStream | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
+  const remoteAnalyserRef = useRef<AnalyserNode | null>(null);
   const animationFrameRef = useRef<number>(0);
   const currentAssistantMessageRef = useRef<string | null>(null);
   const currentUserMessageRef = useRef<string | null>(null);
@@ -88,19 +89,83 @@ export function useRealtimeVoice(
   const awaitingFunctionResultsRef = useRef(false);
   const pendingPromptRef = useRef<string | null>(null);
 
+  const ensureRemoteAudioElement = useCallback(() => {
+    let audio = audioElementRef.current;
+    if (!audio) {
+      audio = document.createElement("audio");
+      audioElementRef.current = audio;
+    }
+
+    audio.autoplay = true;
+    audio.setAttribute("playsinline", "true");
+    audio.setAttribute("webkit-playsinline", "true");
+    (audio as HTMLAudioElement & { playsInline?: boolean }).playsInline = true;
+    audio.preload = "auto";
+    audio.muted = remoteMutedRef.current;
+    audio.volume = remoteMutedRef.current ? 0 : 1;
+
+    // Safari/iOS often refuses WebRTC playback unless the element is in the DOM.
+    if (!audio.isConnected) {
+      audio.style.position = "fixed";
+      audio.style.width = "0";
+      audio.style.height = "0";
+      audio.style.opacity = "0";
+      audio.style.pointerEvents = "none";
+      audio.setAttribute("aria-hidden", "true");
+      document.body.appendChild(audio);
+    }
+
+    return audio;
+  }, []);
+
+  const playRemoteAudio = useCallback(async (audio: HTMLAudioElement) => {
+    try {
+      await audio.play();
+      logVoiceEvent("remote audio playing");
+    } catch (error) {
+      logVoiceEvent("remote audio play blocked", {
+        error: error instanceof Error ? error.message : "unknown",
+      });
+    }
+  }, []);
+
+  const createAudioContext = useCallback(() => {
+    const AudioContextCtor =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext })
+        .webkitAudioContext;
+    if (!AudioContextCtor) {
+      return null;
+    }
+    return new AudioContextCtor();
+  }, []);
+
   const startAudioAnalysis = useCallback(() => {
     const analyze = () => {
-      if (!analyserRef.current) return;
-
-      const dataArray = new Uint8Array(analyserRef.current.frequencyBinCount);
-      analyserRef.current.getByteFrequencyData(dataArray);
-
-      const sum = dataArray.reduce((acc, val) => acc + val, 0);
-      const average = sum / dataArray.length;
-      const normalizedLevel = Math.min(average / 128, 1);
-
       const store = useVoiceStore.getState();
-      setAudioLevels({ microphone: store.isMuted ? 0 : normalizedLevel });
+      let microphone = 0;
+      let speaker = 0;
+
+      if (analyserRef.current) {
+        const dataArray = new Uint8Array(analyserRef.current.frequencyBinCount);
+        analyserRef.current.getByteFrequencyData(dataArray);
+        const sum = dataArray.reduce((acc, val) => acc + val, 0);
+        microphone = Math.min(sum / dataArray.length / 128, 1);
+      }
+
+      if (remoteAnalyserRef.current) {
+        const dataArray = new Uint8Array(
+          remoteAnalyserRef.current.frequencyBinCount
+        );
+        remoteAnalyserRef.current.getByteFrequencyData(dataArray);
+        const sum = dataArray.reduce((acc, val) => acc + val, 0);
+        speaker = Math.min(sum / dataArray.length / 128, 1);
+      }
+
+      setAudioLevels({
+        microphone: store.isMuted ? 0 : microphone,
+        speaker,
+      });
 
       animationFrameRef.current = requestAnimationFrame(analyze);
     };
@@ -113,10 +178,11 @@ export function useRealtimeVoice(
       animationFrameRef.current = 0;
     }
     if (audioContextRef.current) {
-      audioContextRef.current.close();
+      void audioContextRef.current.close();
       audioContextRef.current = null;
     }
     analyserRef.current = null;
+    remoteAnalyserRef.current = null;
   }, []);
 
   const sendOnDataChannel = useCallback((payload: string) => {
@@ -517,12 +583,22 @@ export function useRealtimeVoice(
       micStreamRef.current = micStream;
       logVoiceEvent("microphone granted");
 
-      audioContextRef.current = new AudioContext();
-      analyserRef.current = audioContextRef.current.createAnalyser();
-      analyserRef.current.fftSize = 256;
-      const source = audioContextRef.current.createMediaStreamSource(micStream);
-      source.connect(analyserRef.current);
-      startAudioAnalysis();
+      // Unlock audio on the same user-gesture stack as Start (critical on iOS).
+      const audio = ensureRemoteAudioElement();
+      void playRemoteAudio(audio);
+
+      const audioContext = createAudioContext();
+      audioContextRef.current = audioContext;
+      if (audioContext) {
+        if (audioContext.state === "suspended") {
+          await audioContext.resume().catch(() => undefined);
+        }
+        analyserRef.current = audioContext.createAnalyser();
+        analyserRef.current.fftSize = 256;
+        const source = audioContext.createMediaStreamSource(micStream);
+        source.connect(analyserRef.current);
+        startAudioAnalysis();
+      }
 
       setState("connecting");
       setSessionStartTime(Date.now());
@@ -530,17 +606,27 @@ export function useRealtimeVoice(
       const pc = new RTCPeerConnection();
       peerConnectionRef.current = pc;
 
-      audioElementRef.current = document.createElement("audio");
-      audioElementRef.current.autoplay = true;
-      audioElementRef.current.muted = remoteMutedRef.current;
-      audioElementRef.current.volume = remoteMutedRef.current ? 0 : 1;
-
       pc.ontrack = (event) => {
         logVoiceEvent("received remote track");
-        if (audioElementRef.current) {
-          audioElementRef.current.srcObject = event.streams[0];
-          audioElementRef.current.muted = remoteMutedRef.current;
-          audioElementRef.current.volume = remoteMutedRef.current ? 0 : 1;
+        const remoteAudio = ensureRemoteAudioElement();
+        const stream = event.streams[0] ?? new MediaStream([event.track]);
+        remoteAudio.srcObject = stream;
+        remoteAudio.muted = remoteMutedRef.current;
+        remoteAudio.volume = remoteMutedRef.current ? 0 : 1;
+        void playRemoteAudio(remoteAudio);
+
+        const ctx = audioContextRef.current;
+        if (ctx && event.track.kind === "audio") {
+          try {
+            remoteAnalyserRef.current = ctx.createAnalyser();
+            remoteAnalyserRef.current.fftSize = 256;
+            const remoteSource = ctx.createMediaStreamSource(stream);
+            remoteSource.connect(remoteAnalyserRef.current);
+          } catch (error) {
+            logVoiceEvent("remote analyser setup failed", {
+              error: error instanceof Error ? error.message : "unknown",
+            });
+          }
         }
       };
 
@@ -666,6 +752,7 @@ export function useRealtimeVoice(
       });
 
       logVoiceEvent("peer connection established");
+      isConnectingRef.current = false;
     } catch (error) {
       logVoiceEvent("connection error", { error });
 
@@ -702,6 +789,9 @@ export function useRealtimeVoice(
       pendingPromptRef.current = null;
     }
   }, [
+    createAudioContext,
+    ensureRemoteAudioElement,
+    playRemoteAudio,
     startAudioAnalysis,
     setState,
     setError,
@@ -746,7 +836,9 @@ export function useRealtimeVoice(
     }
 
     if (audioElementRef.current) {
+      audioElementRef.current.pause();
       audioElementRef.current.srcObject = null;
+      audioElementRef.current.remove();
       audioElementRef.current = null;
     }
 
@@ -856,11 +948,16 @@ export function useRealtimeVoice(
 
   const setRemotePlaybackMuted = useCallback((muted: boolean) => {
     remoteMutedRef.current = muted;
-    if (audioElementRef.current) {
-      audioElementRef.current.muted = muted;
-      audioElementRef.current.volume = muted ? 0 : 1;
+    const audio = audioElementRef.current;
+    if (!audio) {
+      return;
     }
-  }, []);
+    audio.muted = muted;
+    audio.volume = muted ? 0 : 1;
+    if (!muted) {
+      void playRemoteAudio(audio);
+    }
+  }, [playRemoteAudio]);
 
   return {
     state,
