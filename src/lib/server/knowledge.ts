@@ -10,12 +10,12 @@ const SECTION_CHAR_LIMIT = 12_000;
 const SEARCH_SNIPPET_LIMIT = 4_000;
 const MAX_SEARCH_RESULTS = 6;
 
-type KnowledgeKind = "formula-sheet" | "problem-sheet";
+type KnowledgeKind = "formula-sheet" | "problem-sheet" | "private";
 
 type KnowledgeDocMeta = {
   id: string;
   title: string;
-  exam: "ALTAM" | "FAM";
+  exam: "ALTAM" | "FAM" | "PERSONAL";
   kind: KnowledgeKind;
   filename: string;
   description: string;
@@ -91,6 +91,43 @@ function formulaSheetsRoot() {
 function problemSheetsRoot() {
   return path.join(process.cwd(), "docs", "problem-sheets");
 }
+
+function privateDocsRoot() {
+  return path.join(process.cwd(), "docs", "private");
+}
+
+const PRIVATE_DOC_META: Omit<KnowledgeDocMeta, "kind">[] = [
+  {
+    id: "bermuda",
+    title: "Bermuda relocation finances (private)",
+    exam: "PERSONAL",
+    filename: "bermuda-relocation.md",
+    description:
+      "Private household model for BMA Senior Analyst 4522 offer, Ann Arbor vs Bermuda cost of living, Jenny Fundingo break-even hourly rates, dog/car, and HR notes.",
+    topics: [
+      "Bermuda",
+      "BMA",
+      "relocation",
+      "cost of living",
+      "COL",
+      "Ann Arbor",
+      "Jenny",
+      "Fundingo",
+      "break-even",
+      "student loans",
+      "dog",
+      "car",
+      "FEIE",
+      "payroll tax",
+      "Senior Analyst",
+      "4522",
+      "4523",
+      "Charmaine",
+      "Patrick",
+      "karmadots",
+    ],
+  },
+];
 
 function slugify(heading: string) {
   return heading
@@ -229,12 +266,42 @@ async function loadProblemDocs(): Promise<LoadedDoc[]> {
   return loaded;
 }
 
+async function loadPrivateDocs(): Promise<LoadedDoc[]> {
+  const root = privateDocsRoot();
+  let available: Set<string>;
+  try {
+    available = new Set(await readdir(root));
+  } catch {
+    console.warn(`[knowledge] missing private docs dir ${root}`);
+    return [];
+  }
+
+  const loaded: LoadedDoc[] = [];
+  for (const meta of PRIVATE_DOC_META) {
+    if (!available.has(meta.filename)) {
+      console.warn(`[knowledge] missing ${meta.filename} in ${root}`);
+      continue;
+    }
+    const markdown = await readFile(path.join(root, meta.filename), "utf8");
+    loaded.push({
+      ...meta,
+      kind: "private",
+      sections: parseSections(meta.id, markdown),
+    });
+  }
+  return loaded;
+}
+
 async function loadDocs(): Promise<LoadedDoc[]> {
   if (cache) {
     return cache;
   }
 
-  cache = [...(await loadFormulaDocs()), ...(await loadProblemDocs())];
+  cache = [
+    ...(await loadFormulaDocs()),
+    ...(await loadProblemDocs()),
+    ...(await loadPrivateDocs()),
+  ];
   return cache;
 }
 
@@ -315,6 +382,22 @@ function scoreSection(section: KnowledgeSection, doc: LoadedDoc, tokens: string[
     doc.kind === "problem-sheet"
   ) {
     score += 2;
+  }
+
+  if (
+    tokens.some(
+      (t) =>
+        t === "bermuda" ||
+        t === "bma" ||
+        t === "relocation" ||
+        t === "jenny" ||
+        t === "fundingo" ||
+        t === "col" ||
+        t === "feie"
+    ) &&
+    doc.kind === "private"
+  ) {
+    score += 12;
   }
 
   // Strong boost when query mentions this problem number
@@ -426,7 +509,7 @@ async function getKnowledgeSection(args: z.infer<typeof getSectionArgs>) {
 
   if (!doc) {
     return {
-      error: `Unknown doc_id ${args.doc_id}. Use list_knowledge_docs for ids like altam-fs, fam-fs, or q01–q61.`,
+      error: `Unknown doc_id ${args.doc_id}. Use list_knowledge_docs for ids like altam-fs, fam-fs, q01–q61, or bermuda.`,
     };
   }
 
@@ -477,7 +560,7 @@ export const KNOWLEDGE_TOOL_DEFINITIONS = [
     type: "function" as const,
     name: "list_knowledge_docs",
     description:
-      "List bundled actuarial knowledge docs: ALTAM/FAM formula memorization scripts and ALTAM sample-question solution scripts (q01–q61). Use when the user asks what formula sheets or problem sheets are available.",
+      "List bundled knowledge docs: ALTAM/FAM formula memorization scripts, ALTAM sample-question solution scripts (q01–q61), and private personal docs (e.g. bermuda relocation finances). Use when the user asks what knowledge is available.",
     parameters: {
       type: "object",
       properties: {},
@@ -488,19 +571,19 @@ export const KNOWLEDGE_TOOL_DEFINITIONS = [
     type: "function" as const,
     name: "search_knowledge",
     description:
-      "Search bundled formula memorization scripts and ALTAM problem solution scripts by topic, formula name, or question (e.g. Q55, Black-Scholes put, Part F equity-linked, Thiele). When a problem is selected, pass doc_id like q55.",
+      "Search bundled formula memorization scripts, ALTAM problem solution scripts, and private personal docs (Bermuda/BMA relocation, Jenny break-even, COL). Examples: Q55, Black-Scholes put, Bermuda rent, Jenny hourly break-even. For Bermuda questions pass doc_id bermuda.",
     parameters: {
       type: "object",
       properties: {
         query: {
           type: "string",
           description:
-            "Search text, e.g. Black-Scholes put, Part F equity-linked GMDB, or Q30 NPV.",
+            "Search text, e.g. Black-Scholes put, Bermuda cost of living, Jenny break-even, or Q30 NPV.",
         },
         doc_id: {
           type: "string",
           description:
-            "Optional doc id: altam-fs, fam-fs, q01–q61 (or ALTAM / FAM / Q55).",
+            "Optional doc id: altam-fs, fam-fs, q01–q61, bermuda (or ALTAM / FAM / Q55 / PERSONAL).",
         },
         limit: {
           type: "integer",
@@ -515,13 +598,14 @@ export const KNOWLEDGE_TOOL_DEFINITIONS = [
     type: "function" as const,
     name: "get_knowledge_section",
     description:
-      "Read one section from a bundled formula or problem solution script. Use section_id from search_knowledge or list_knowledge_docs, or heading_query to resolve a heading. For problem sheets, doc_id is q01–q61.",
+      "Read one section from a bundled formula, problem solution, or private personal doc. Use section_id from search_knowledge or list_knowledge_docs, or heading_query to resolve a heading. Private Bermuda doc id is bermuda.",
     parameters: {
       type: "object",
       properties: {
         doc_id: {
           type: "string",
-          description: "altam-fs, fam-fs, or q01–q61 (or ALTAM / FAM / Q55).",
+          description:
+            "altam-fs, fam-fs, q01–q61, or bermuda (or ALTAM / FAM / Q55 / PERSONAL).",
         },
         section_id: {
           type: "string",
